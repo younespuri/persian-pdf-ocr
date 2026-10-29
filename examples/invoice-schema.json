@@ -1,0 +1,26 @@
+{
+    "invoice_number": "string, invoice reference as written on the document",
+    "issue_date": "YYYY-MM-DD, preserve source numeral system (Persian/Arabic/ASCII)",
+    "due_date": "YYYY-MM-DD or null if not present",
+    "seller": {
+        "name": "string",
+        "tax_id": "string or null",
+        "address": "string or null"
+    },
+    "buyer": {
+        "name": "string",
+        "tax_id": "string or null"
+    },
+    "items": [
+        {
+            "description": "string",
+            "quantity": "number",
+            "unit_price": "number, no currency symbol",
+            "total": "number"
+        }
+    ],
+    "subtotal": "number",
+    "tax": "number or null",
+    "total": "number",
+    "currency": "ISO 3-letter code if clear, else the symbol or null"
+}
