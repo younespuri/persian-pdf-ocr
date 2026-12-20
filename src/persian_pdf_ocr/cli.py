@@ -26,6 +26,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--pages", type=int, help="Only process the first N pages")
     args = parser.parse_args(argv)
 
+    if args.pages is not None and args.pages < 1:
+        parser.error("--pages must be a positive integer")
+
     input_path = Path(args.input)
     if not input_path.exists():
         print(f"error: file not found: {input_path}", file=sys.stderr)

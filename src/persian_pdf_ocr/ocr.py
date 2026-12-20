@@ -5,9 +5,6 @@ Design:
     - Claude is prompted to return clean plain text in reading order
     - Optional 'schema' arg asks Claude to also extract structured fields
 
-The reason we don't rely on Tesseract is simple: on Persian/Arabic with ligatures,
-diacritics, and mixed numerals, Tesseract still produces 30-60% character error
-rates even with the latest trained-data. Claude Vision is near-zero in our tests.
 """
 from __future__ import annotations
 
@@ -94,12 +91,14 @@ def _image_to_base64(img) -> tuple[str, str]:
     return "image/png", base64.standard_b64encode(buf.getvalue()).decode("ascii")
 
 
-def _pdf_to_images(pdf_path: Path, dpi: int = RENDER_DPI) -> list:
+def _pdf_to_images(pdf_path: Path, dpi: int = RENDER_DPI, page_limit: int | None = None) -> list:
     pdf = pdfium.PdfDocument(str(pdf_path))
     images = []
     try:
         scale = dpi / 72.0
-        for page in pdf:
+        count = len(pdf) if page_limit is None else min(page_limit, len(pdf))
+        for index in range(count):
+            page = pdf[index]
             try:
                 pil_image = page.render(scale=scale).to_pil()
                 images.append(pil_image)
@@ -181,15 +180,15 @@ def extract_pdf(
     dpi: int = RENDER_DPI,
     page_limit: int | None = None,
 ) -> ExtractResult:
-    """OCR a PDF. Returns ExtractResult with one Page per page."""
+    """OCR all pages or the first page_limit pages of a PDF."""
+    if page_limit is not None and (type(page_limit) is not int or page_limit < 1):
+        raise ValueError("page_limit must be a positive integer")
     client = Anthropic(api_key=api_key or os.environ.get("ANTHROPIC_API_KEY"))
     pdf_path = Path(pdf_path)
     if not pdf_path.exists():
         raise FileNotFoundError(pdf_path)
 
-    images = _pdf_to_images(pdf_path, dpi=dpi)
-    if page_limit:
-        images = images[:page_limit]
+    images = _pdf_to_images(pdf_path, dpi=dpi, page_limit=page_limit)
 
     pages: list[Page] = []
     for i, image in enumerate(images, start=1):
